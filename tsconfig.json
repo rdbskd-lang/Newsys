@@ -1,0 +1,17 @@
+{
+  "name": "localrepl-workspace",
+  "private": true,
+  "version": "1.0.0",
+  "baseUrl": ".",
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^20.10.5",
+    "typescript": "^5.3.3"
+  },
+  "paths": {
+    "@shared/*": ["shared/*"],
+    "@backend/*": ["backend/*"],
+    "@electron/*": ["app-electron/*"],
+    "@agent/*": ["agent-worker/*"]
+  }
+}

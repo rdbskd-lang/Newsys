@@ -1,0 +1,43 @@
+# Base image for sandbox manager
+FROM alpine:latest
+
+# Install necessary packages
+RUN apk add --no-cache \
+    bash \
+    curl \
+    git \
+    sudo \
+    docker-cli \
+    docker-cli-compose \
+    nodejs \
+    npm \
+    python3 \
+    py3-pip \
+    go \
+    openjdk17-jdk
+
+# Create workspace directory
+RUN mkdir -p /workspace/projects
+WORKDIR /workspace/projects
+
+# Copy project files (will be mounted at runtime)
+# This Dockerfile is used as a base - specific runtime images will be created
+
+# Set up environment variables
+ENV PROJECT_ID=local
+ENV PORT=3000
+ENV NODE_ENV=development
+
+# Install global packages
+RUN npm install -g nodemon typescript ts-node
+RUN pip3 install requests pytest black flake8
+
+# Create non-root user for security
+RUN adduser -D -s /bin/bash sandbox
+RUN echo "sandbox ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+USER sandbox
+
+# Expose common ports
+EXPOSE 3000 8000 5000 8080
+
+CMD ["tail", "-f", "/dev/null"]

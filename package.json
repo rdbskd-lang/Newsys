@@ -1,0 +1,46 @@
+{
+  "name": "localrepl",
+  "version": "1.0.0",
+  "description": "Local Replit - Desktop IDE with AI-powered development assistance",
+  "main": "app-electron/main.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:electron\" \"npm run dev:agent\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:electron": "cd app-electron && npm run dev",
+    "dev:agent": "cd agent-worker && npm run dev",
+    "build": "npm run build:backend && npm run build:electron && npm run build:agent",
+    "build:backend": "cd backend && npm run build",
+    "build:electron": "cd app-electron && npm run build",
+    "build:agent": "cd agent-worker && npm run build",
+    "install:all": "npm install && cd app-electron && npm install && cd ../backend && npm install && cd ../agent-worker && npm install",
+    "start": "npm run start:backend && npm run start:electron",
+    "start:backend": "cd backend && npm start",
+    "start:electron": "cd app-electron && npm start",
+    "setup": "npm run setup:db && npm run setup:sandbox",
+    "setup:db": "cd backend && npx prisma db push && npx prisma db seed",
+    "setup:sandbox": "docker-compose -f docker-compose.yml up -d",
+    "package": "cd app-electron && npm run package",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "cd backend && npm run test:unit && cd ../agent-worker && npm run test:unit",
+    "test:integration": "npm run test:e2e",
+    "test:e2e": "cd tests && npm run test:e2e"
+  },
+  "workspaces": [
+    "app-electron",
+    "backend", 
+    "agent-worker",
+    "tests"
+  ],
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
+    "eslint": "^8.55.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "author": "MiniMax Agent",
+  "license": "MIT"
+}

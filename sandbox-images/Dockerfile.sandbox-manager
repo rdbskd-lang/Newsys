@@ -1,0 +1,43 @@
+# Sandbox Manager Dockerfile
+FROM node:18-alpine
+
+# Install Docker and other tools
+RUN apk add --no-cache \
+    bash \
+    curl \
+    git \
+    sudo \
+    docker-cli \
+    docker-cli-compose \
+    python3 \
+    py3-pip
+
+# Create app directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+RUN npm ci --only=production
+
+# Copy application code
+COPY dist ./dist
+
+# Create non-root user
+RUN adduser -D -s /bin/bash sandbox
+RUN echo "sandbox ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+
+# Set up environment variables
+ENV NODE_ENV=production
+ENV DOCKER_HOST=unix:///var/run/docker.sock
+
+# Expose port
+EXPOSE 3001
+
+# Switch to non-root user
+USER sandbox
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD node dist/health.js
+
+CMD ["node", "dist/index.js"]

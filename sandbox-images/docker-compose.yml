@@ -1,0 +1,116 @@
+version: '3.8'
+
+services:
+  # Node.js runtime
+  node-runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    image: localrepl/node-runtime:latest
+    container_name: localrepl-node-runtime
+    volumes:
+      - ../projects:/workspace/projects:rw
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+    networks:
+      - localrepl-network
+    restart: unless-stopped
+
+  # Python runtime
+  python-runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    image: localrepl/python-runtime:latest
+    container_name: localrepl-python-runtime
+    volumes:
+      - ../projects:/workspace/projects:rw
+    environment:
+      - PYTHONPATH=/workspace/projects
+      - PORT=8000
+    networks:
+      - localrepl-network
+    restart: unless-stopped
+
+  # Go runtime
+  go-runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile.go
+    image: localrepl/go-runtime:latest
+    container_name: localrepl-go-runtime
+    volumes:
+      - ../projects:/workspace/projects:rw
+    environment:
+      - GOPATH=/go
+      - PORT=8080
+    networks:
+      - localrepl-network
+    restart: unless-stopped
+
+  # Java runtime
+  java-runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile.java
+    image: localrepl/java-runtime:latest
+    container_name: localrepl-java-runtime
+    volumes:
+      - ../projects:/workspace/projects:rw
+    environment:
+      - JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+      - PORT=8080
+    networks:
+      - localrepl-network
+    restart: unless-stopped
+
+  # Base image for custom runtimes
+  base-runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile.base
+    image: localrepl/base-runtime:latest
+    container_name: localrepl-base-runtime
+    volumes:
+      - ../projects:/workspace/projects:rw
+    environment:
+      - PROJECT_ID=local
+      - PORT=3000
+    networks:
+      - localrepl-network
+    restart: unless-stopped
+
+  # Sandbox Manager
+  sandbox-manager:
+    build:
+      context: ../backend
+      dockerfile: ../sandbox-images/Dockerfile.sandbox-manager
+    image: localrepl/sandbox-manager:latest
+    container_name: localrepl-sandbox-manager
+    privileged: true
+    environment:
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - NODE_ENV=production
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+      - ../projects:/workspace/projects:rw
+      - ./logs:/app/logs
+    networks:
+      - localrepl-network
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+networks:
+  localrepl-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  projects-data:
+    driver: local

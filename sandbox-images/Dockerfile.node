@@ -1,0 +1,35 @@
+# Node.js runtime image
+FROM node:18-alpine
+
+# Install additional development tools
+RUN apk add --no-cache \
+    bash \
+    curl \
+    git \
+    sudo
+
+# Create workspace directory
+RUN mkdir -p /workspace/projects
+WORKDIR /workspace/projects
+
+# Set up environment variables
+ENV PROJECT_ID=local
+ENV NODE_ENV=development
+ENV PORT=3000
+
+# Create non-root user
+RUN adduser -D -s /bin/bash nodeuser
+RUN echo "nodeuser ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+
+# Install global npm packages for development
+RUN npm install -g nodemon typescript ts-node eslint prettier yarn pnpm
+
+# Set ownership of workspace
+RUN chown -R nodeuser:nodeuser /workspace/projects
+USER nodeuser
+
+# Expose development ports
+EXPOSE 3000 8080 5000
+
+# Default command
+CMD ["tail", "-f", "/dev/null"]

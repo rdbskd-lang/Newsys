@@ -1,0 +1,105 @@
+# LocalRepl Sandbox Manager Service
+version: '3.8'
+
+services:
+  sandbox-manager:
+    build:
+      context: ..
+      dockerfile: sandbox-images/Dockerfile.sandbox-manager
+    container_name: localrepl-sandbox-manager
+    restart: unless-stopped
+    ports:
+      - "3003:3003"
+    environment:
+      - NODE_ENV=production
+      - PORT=3003
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - DOCKER_NETWORK=localrepl-network
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - localrepl-projects:/app/projects
+      - localrepl-logs:/app/logs
+    networks:
+      - localrepl-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: localrepl-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=localrepl
+      - POSTGRES_USER=localrepl
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - localrepl-postgres:/var/lib/postgresql/data
+    networks:
+      - localrepl-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U localrepl -d localrepl"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  redis:
+    image: redis:7-alpine
+    container_name: localrepl-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - localrepl-redis:/data
+    networks:
+      - localrepl-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  prisma-studio:
+    image: node:18-alpine
+    container_name: localrepl-prisma-studio
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=postgresql://localrepl:password@postgres:5432/localrepl
+    volumes:
+      - ..:/app
+      - /app/node_modules
+    networks:
+      - localrepl-network
+    working_dir: /app/backend
+    command: >
+      sh -c "
+        npm install -g prisma @prisma/client
+        npx prisma db push
+        npx prisma studio --hostname 0.0.0.0 --port 8080
+      "
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+networks:
+  localrepl-network:
+    driver: bridge
+
+volumes:
+  localrepl-postgres:
+    driver: local
+  localrepl-redis:
+    driver: local
+  localrepl-projects:
+    driver: local
+  localrepl-logs:
+    driver: local

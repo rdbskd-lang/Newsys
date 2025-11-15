@@ -1,0 +1,47 @@
+# Python runtime image
+FROM python:3.11-alpine
+
+# Install additional development tools
+RUN apk add --no-cache \
+    bash \
+    curl \
+    git \
+    sudo \
+    gcc \
+    musl-dev
+
+# Create workspace directory
+RUN mkdir -p /workspace/projects
+WORKDIR /workspace/projects
+
+# Set up environment variables
+ENV PROJECT_ID=local
+ENV PYTHONPATH=/workspace/projects
+ENV PORT=8000
+
+# Create non-root user
+RUN adduser -D -s /bin/bash pyuser
+RUN echo "pyuser ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+
+# Install Python development packages
+RUN pip install --no-cache-dir \
+    pip \
+    requests \
+    pytest \
+    black \
+    flake8 \
+    mypy \
+    virtualenv \
+    fastapi \
+    uvicorn \
+    flask
+
+# Set ownership of workspace
+RUN chown -R pyuser:pyuser /workspace/projects
+USER pyuser
+
+# Expose development ports
+EXPOSE 8000 5000 8080
+
+# Default command
+CMD ["tail", "-f", "/dev/null"]

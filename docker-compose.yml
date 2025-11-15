@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: localrepl-postgres
+    environment:
+      POSTGRES_DB: localrepl
+      POSTGRES_USER: localrepl
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d
+    networks:
+      - localrepl-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U localrepl"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: localrepl-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - localrepl-network
+
+  postgres-admin:
+    image: dpage/pgadmin4:latest
+    container_name: localrepl-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@localrepl.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "8080:80"
+    depends_on:
+      - postgres
+    networks:
+      - localrepl-network
+
+  sandbox-manager:
+    build:
+      context: ./sandbox-images
+      dockerfile: Dockerfile.sandbox-manager
+    container_name: localrepl-sandbox-manager
+    privileged: true
+    environment:
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - POSTGRES_URL=postgresql://localrepl:password@postgres:5432/localrepl
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+      - ./projects:/workspace/projects:rw
+    networks:
+      - localrepl-network
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  localrepl-network:
+    driver: bridge
